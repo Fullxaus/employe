@@ -1,0 +1,35 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: employe-postgres
+    environment:
+      POSTGRES_DB: employe
+      POSTGRES_USER: employe
+      POSTGRES_PASSWORD: employe
+    ports:
+      # с ПК: localhost:5434 → PostgreSQL внутри контейнера :5432
+      - "5434:5432"
+    volumes:
+      - employe_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U employe -d employe"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    ports:
+      - "8086:8086"
+    environment:
+      SERVER_PORT: "8086"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/employe
+      SPRING_DATASOURCE_USERNAME: employe
+      SPRING_DATASOURCE_PASSWORD: employe
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  employe_pg_data:

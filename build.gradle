@@ -1,0 +1,92 @@
+plugins {
+    id 'java'
+    id 'jacoco'
+    id 'checkstyle'
+    id 'gg.jte.gradle' version '3.2.1'
+    id 'org.springframework.boot' version '3.2.0'
+    id 'io.spring.dependency-management' version '1.1.4'
+    id 'com.diffplug.spotless' version '6.25.0'
+}
+
+group = 'crm.work'
+version = '1.0-SNAPSHOT'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+// Иначе precompiled JTE (.java из generateJte) не компилируются — в JAR нет Jte*Generated.class → HTML 500/404 в Docker
+sourceSets.main.java.srcDir layout.buildDirectory.dir('generated-sources/jte')
+
+tasks.named('compileJava') {
+    dependsOn tasks.named('generateJte')
+}
+
+repositories {
+    mavenCentral()
+}
+
+ext {
+    jteVersion = '3.2.1'
+    lombokVersion = '1.18.38'
+    liquibaseVersion = '4.24.0'
+    springdocVersion = '2.3.0'
+}
+
+checkstyle {
+    toolVersion = '10.12.5'
+    configFile = file("${rootDir}/config/checkstyle/google_checks.xml")
+}
+
+spotless {
+    java {
+        target 'src/**/*.java'
+        googleJavaFormat('1.22.0')
+    }
+}
+
+dependencies {
+    compileOnly "org.projectlombok:lombok:${lombokVersion}"
+    annotationProcessor "org.projectlombok:lombok:${lombokVersion}"
+
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-aop'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation "org.liquibase:liquibase-core:${liquibaseVersion}"
+    runtimeOnly 'org.postgresql:postgresql'
+    runtimeOnly 'com.h2database:h2'
+
+    implementation "gg.jte:jte-spring-boot-starter-3:${jteVersion}"
+    implementation "gg.jte:jte:${jteVersion}"
+
+    implementation 'org.jetbrains:annotations:24.0.1'
+
+    implementation 'org.mapstruct:mapstruct:1.5.5.Final'
+
+    implementation 'io.github.resilience4j:resilience4j-spring-boot3:2.0.2'
+
+    implementation "org.springdoc:springdoc-openapi-starter-webmvc-ui:${springdocVersion}"
+    implementation 'io.swagger.core.v3:swagger-annotations-jakarta:2.2.19'
+    implementation 'org.openapitools:jackson-databind-nullable:0.2.6'
+
+    implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310'
+
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'com.github.tomakehurst:wiremock-jre8:2.35.0'
+
+    annotationProcessor 'org.projectlombok:lombok-mapstruct-binding:0.2.0'
+    annotationProcessor 'org.mapstruct:mapstruct-processor:1.5.5.Final'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    finalizedBy jacocoTestReport
+}
+
+springBoot {
+    mainClass = 'crm.work.Application'
+}
